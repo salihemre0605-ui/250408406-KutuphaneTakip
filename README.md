@@ -13,7 +13,7 @@ Kütüphane görevlisinin kitapları, öğrencileri ve ödünç verilen kitaplar
 - [x] Öğrenci listesi
 - [x] Kütüphane özet ekranı
 - [x] Stack + Tab navigasyon, ortak tema dosyası
-- [ ] Kitap ve öğrenci ekleme formları (doğrulamalı)
+- [x] Kitap ve öğrenci ekleme formları (doğrulamalı)
 - [ ] ISBN ile Open Library'den kitap bilgisi getirme
 - [ ] Listelerde arama
 - [ ] Firebase ile giriş ve Firestore veritabanı
