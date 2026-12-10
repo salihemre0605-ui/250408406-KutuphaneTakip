@@ -1,17 +1,28 @@
 import React, { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import type { RootStackScreenProps } from '../navigation/types';
 import { useLibrary } from '../context/LibraryContext';
 import FormInput from '../components/FormInput';
 import CustomButton from '../components/CustomButton';
+import { fetchBookByIsbn } from '../services/api';
 import {
   hasErrors,
+  isValidIsbn,
   normalizeIsbn,
   validateBook,
   type BookForm,
   type FormErrors,
 } from '../utils/validation';
-import { COLORS, SPACING } from '../constants/theme';
+import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../constants/theme';
 
 type Props = RootStackScreenProps<'AddBook'>;
 
@@ -22,9 +33,39 @@ export default function AddBookScreen({ navigation }: Props) {
   const [form, setForm] = useState<BookForm>(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors<BookForm>>({});
 
+  // API isteğinin durumları: yükleniyor mu, hata var mı, ne geldi
+  const [isLoading, setIsLoading] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [coverUrl, setCoverUrl] = useState<string | undefined>(undefined);
+  const [publishDate, setPublishDate] = useState<string | undefined>(undefined);
+
   const updateField = (field: keyof BookForm, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
     setErrors((prev) => ({ ...prev, [field]: undefined }));
+  };
+
+  // async: içinde await kullanabilmemiz için. API yanıtını beklerken arayüz donmaz.
+  const handleFetchInfo = async () => {
+    if (!isValidIsbn(form.isbn)) {
+      setErrors((prev) => ({ ...prev, isbn: 'Önce geçerli bir ISBN girin.' }));
+      return;
+    }
+
+    setIsLoading(true);
+    setApiError(null);
+    try {
+      const info = await fetchBookByIsbn(normalizeIsbn(form.isbn));
+      // Gelen bilgilerle formu dolduruyoruz, kullanıcı isterse düzeltebilir
+      setForm((prev) => ({ ...prev, title: info.title, author: info.author }));
+      setErrors((prev) => ({ ...prev, title: undefined, author: undefined }));
+      setCoverUrl(info.coverUrl);
+      setPublishDate(info.publishDate);
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Beklenmeyen bir hata oluştu.');
+    } finally {
+      // Başarılı da olsa hata da olsa yükleniyor durumunu kapat
+      setIsLoading(false);
+    }
   };
 
   const handleSave = () => {
@@ -37,6 +78,8 @@ export default function AddBookScreen({ navigation }: Props) {
       title: form.title.trim(),
       author: form.author.trim(),
       totalCopies: Number(form.totalCopies),
+      publishDate,
+      coverUrl,
     });
     Alert.alert('Başarılı', 'Kitap kaydedildi.');
     navigation.goBack();
@@ -61,6 +104,30 @@ export default function AddBookScreen({ navigation }: Props) {
           keyboardType="number-pad"
           maxLength={17}
         />
+        <CustomButton
+          title="ISBN ile Bilgileri Getir"
+          variant="secondary"
+          onPress={handleFetchInfo}
+          disabled={isLoading}
+        />
+
+        {/* Yükleniyor durumu */}
+        {isLoading && (
+          <View style={styles.statusRow}>
+            <ActivityIndicator color={COLORS.primary} />
+            <Text style={styles.statusText}>Kitap bilgileri getiriliyor...</Text>
+          </View>
+        )}
+
+        {/* Hata durumu */}
+        {apiError && (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{apiError}</Text>
+          </View>
+        )}
+
+        <View style={styles.divider} />
+
         <FormInput
           label="Kitap Adı"
           value={form.title}
@@ -83,7 +150,7 @@ export default function AddBookScreen({ navigation }: Props) {
           keyboardType="number-pad"
           maxLength={2}
         />
-        <CustomButton title="Kaydet" onPress={handleSave} />
+        <CustomButton title="Kaydet" onPress={handleSave} disabled={isLoading} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -93,4 +160,16 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { flex: 1, backgroundColor: COLORS.background },
   content: { padding: SPACING.md },
+  statusRow: { flexDirection: 'row', alignItems: 'center', marginTop: SPACING.md },
+  statusText: { marginLeft: SPACING.sm, color: COLORS.textMuted, fontSize: FONT_SIZES.sm },
+  errorBox: {
+    marginTop: SPACING.md,
+    padding: SPACING.sm + SPACING.xs,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    borderColor: COLORS.danger,
+    backgroundColor: COLORS.surface,
+  },
+  errorText: { color: COLORS.danger, fontSize: FONT_SIZES.sm },
+  divider: { height: 1, backgroundColor: COLORS.border, marginVertical: SPACING.lg },
 });

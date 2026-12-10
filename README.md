@@ -14,7 +14,7 @@ Kütüphane görevlisinin kitapları, öğrencileri ve ödünç verilen kitaplar
 - [x] Kütüphane özet ekranı
 - [x] Stack + Tab navigasyon, ortak tema dosyası
 - [x] Kitap ve öğrenci ekleme formları (doğrulamalı)
-- [ ] ISBN ile Open Library'den kitap bilgisi getirme
+- [x] ISBN ile Open Library'den kitap bilgisi getirme
 - [ ] Listelerde arama
 - [ ] Firebase ile giriş ve Firestore veritabanı
 - [ ] Ödünç verme / iade
@@ -24,6 +24,7 @@ Kütüphane görevlisinin kitapları, öğrencileri ve ödünç verilen kitaplar
 - React Native (Expo) + TypeScript
 - React Navigation (native-stack, bottom-tabs)
 - @expo/vector-icons
+- [Open Library Books API](https://openlibrary.org/dev/docs/api/books) ve Covers API (anahtar gerektirmez)
 
 ## Kurulum ve Çalıştırma
 
