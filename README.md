@@ -15,7 +15,7 @@ Kütüphane görevlisinin kitapları, öğrencileri ve ödünç verilen kitaplar
 - [x] Stack + Tab navigasyon, ortak tema dosyası
 - [x] Kitap ve öğrenci ekleme formları (doğrulamalı)
 - [x] ISBN ile Open Library'den kitap bilgisi getirme
-- [ ] Listelerde arama
+- [x] Listelerde arama ve filtreleme (kitaplarda stok filtresi, öğrencilerde bölüme göre gruplu SectionList)
 - [ ] Firebase ile giriş ve Firestore veritabanı
 - [ ] Ödünç verme / iade
 

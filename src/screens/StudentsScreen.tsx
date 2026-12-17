@@ -1,29 +1,60 @@
-import React from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { SectionList, StyleSheet, Text, View } from 'react-native';
 import type { TabScreenProps } from '../navigation/types';
 import { useLibrary } from '../context/LibraryContext';
 import StudentCard from '../components/StudentCard';
 import CustomButton from '../components/CustomButton';
 import EmptyState from '../components/EmptyState';
+import SearchBar from '../components/SearchBar';
+import { groupStudentsByDepartment, matchesQuery } from '../utils/search';
 import { COLORS, FONT_SIZES, SPACING } from '../constants/theme';
 
 type Props = TabScreenProps<'Students'>;
 
 export default function StudentsScreen({ navigation }: Props) {
   const { students } = useLibrary();
+  const [query, setQuery] = useState('');
+
+  // Önce aramaya göre süz, sonra kalanları bölümlerine göre grupla
+  const sections = useMemo(() => {
+    const filtered = students.filter((s) =>
+      matchesQuery([`${s.firstName} ${s.lastName}`, s.studentNo, s.department], query),
+    );
+    return groupStudentsByDepartment(filtered);
+  }, [students, query]);
+
+  // Gruplardaki öğrenci sayılarının toplamı = ekranda görünen öğrenci sayısı
+  const shownCount = sections.reduce((sum, section) => sum + section.data.length, 0);
+  const isSearching = query.trim().length > 0;
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.count}>{students.length} öğrenci</Text>
+        <Text style={styles.count}>
+          {isSearching ? `${shownCount} / ${students.length} öğrenci` : `${students.length} öğrenci`}
+        </Text>
         <CustomButton title="+ Yeni Öğrenci" onPress={() => navigation.navigate('AddStudent')} />
       </View>
 
-      <FlatList
-        data={students}
+      <SearchBar value={query} onChangeText={setQuery} placeholder="Ad, numara veya bölüm ara" />
+
+      {/* SectionList: FlatList gibi çalışır ama kayıtları başlıklar altında gruplar */}
+      <SectionList
+        sections={sections}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <StudentCard student={item} />}
-        ListEmptyComponent={<EmptyState message="Henüz öğrenci kaydı yok." />}
+        renderSectionHeader={({ section }) => (
+          <Text style={styles.sectionTitle}>
+            {section.title} ({section.data.length})
+          </Text>
+        )}
+        stickySectionHeadersEnabled={false}
+        ListEmptyComponent={
+          <EmptyState
+            message={isSearching ? 'Aramanıza uygun öğrenci bulunamadı.' : 'Henüz öğrenci kaydı yok.'}
+          />
+        }
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
       />
     </View>
@@ -39,5 +70,12 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
   },
   count: { fontSize: FONT_SIZES.md, color: COLORS.textMuted },
+  sectionTitle: {
+    fontSize: FONT_SIZES.sm,
+    fontWeight: '700',
+    color: COLORS.primary,
+    marginTop: SPACING.sm,
+    marginBottom: SPACING.sm,
+  },
   list: { paddingHorizontal: SPACING.md, paddingBottom: SPACING.lg },
 });

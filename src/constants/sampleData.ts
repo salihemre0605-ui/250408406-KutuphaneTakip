@@ -26,6 +26,14 @@ export const SAMPLE_BOOKS: Book[] = [
     totalCopies: 4,
     availableCopies: 1,
   },
+  {
+    id: '4',
+    isbn: '9780062316097',
+    title: 'Sapiens',
+    author: 'Yuval Noah Harari',
+    totalCopies: 1,
+    availableCopies: 0, // tamamı ödünçte: "Tükendi" filtresini denemek için
+  },
 ];
 
 export const SAMPLE_STUDENTS: Student[] = [
@@ -44,5 +52,13 @@ export const SAMPLE_STUDENTS: Student[] = [
     studentNo: '2410101002',
     department: 'Bilgisayar Programcılığı',
     email: 'mehmet.demir@ogrenci.edu.tr',
+  },
+  {
+    id: '3',
+    firstName: 'Zeynep',
+    lastName: 'Kaya',
+    studentNo: '2420202003',
+    department: 'Muhasebe ve Vergi Uygulamaları',
+    email: 'zeynep.kaya@ogrenci.edu.tr',
   },
 ];
