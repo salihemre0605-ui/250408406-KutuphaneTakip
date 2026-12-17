@@ -16,7 +16,8 @@ Kütüphane görevlisinin kitapları, öğrencileri ve ödünç verilen kitaplar
 - [x] Kitap ve öğrenci ekleme formları (doğrulamalı)
 - [x] ISBN ile Open Library'den kitap bilgisi getirme
 - [x] Listelerde arama ve filtreleme (kitaplarda stok filtresi, öğrencilerde bölüme göre gruplu SectionList)
-- [ ] Firebase ile giriş ve Firestore veritabanı
+- [x] Firebase Authentication ile kayıt / giriş / çıkış
+- [x] Firestore'da kitap ve öğrenci ekleme, listeleme, adet güncelleme ve silme
 - [ ] Ödünç verme / iade
 
 ## Kullanılan Kütüphaneler ve API'ler
@@ -24,16 +25,35 @@ Kütüphane görevlisinin kitapları, öğrencileri ve ödünç verilen kitaplar
 - React Native (Expo) + TypeScript
 - React Navigation (native-stack, bottom-tabs)
 - @expo/vector-icons
+- Firebase JS SDK (Authentication + Cloud Firestore), @react-native-async-storage/async-storage
 - [Open Library Books API](https://openlibrary.org/dev/docs/api/books) ve Covers API (anahtar gerektirmez)
 
 ## Kurulum ve Çalıştırma
 
-```bash
-npm install
-npx expo start
+1. Bağımlılıkları kurun:
+
+   ```bash
+   npm install
+   ```
+
+2. Firebase ayarları: `.env.example` dosyasını `.env` adıyla kopyalayın ve Firebase konsolundaki web uygulaması bilgileriyle doldurun. `.env` dosyası depoya yüklenmez.
+3. Firebase konsolunda **Authentication → E-posta/Şifre** girişini açın, **Firestore Database** oluşturun ve `docs/firestore.rules` dosyasındaki kuralları yapıştırın.
+4. Uygulamayı başlatın:
+
+   ```bash
+   npx expo start
+   ```
+
+   Telefondaki **Expo Go** uygulamasıyla QR kodu okutun.
+
+### Veritabanı yapısı
+
+```
+users/{uid}/books/{kitapId}       -> isbn, title, author, totalCopies, availableCopies, createdAt
+users/{uid}/students/{ogrenciId}  -> firstName, lastName, studentNo, department, email, createdAt
 ```
 
-Telefondaki **Expo Go** uygulamasıyla QR kodu okutun.
+Her görevli yalnızca kendi verisini görür (Firestore kuralları ile).
 
 ## Ekran Görüntüleri
 

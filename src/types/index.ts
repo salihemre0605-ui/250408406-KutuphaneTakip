@@ -9,6 +9,7 @@ export interface Book {
   availableCopies: number; // şu an rafta olan adet
   publishDate?: string;
   coverUrl?: string;
+  createdAt: number; // eklenme zamanı (milisaniye), listeyi sıralamak için
 }
 
 export interface Student {
@@ -18,11 +19,12 @@ export interface Student {
   studentNo: string;
   department: string;
   email: string;
+  createdAt: number;
 }
 
-// Yeni kayıt eklerken id'yi biz üretiriz, bu yüzden formdan id gelmez.
-export type NewBook = Omit<Book, 'id' | 'availableCopies'>;
-export type NewStudent = Omit<Student, 'id'>;
+// Formdan gelen yeni kayıt: id'yi Firestore, createdAt'i servis üretir.
+export type NewBook = Omit<Book, 'id' | 'availableCopies' | 'createdAt'>;
+export type NewStudent = Omit<Student, 'id' | 'createdAt'>;
 
 // ---- Open Library API yanıt tipleri (sadece kullandığımız alanlar) ----
 

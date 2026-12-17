@@ -12,6 +12,7 @@ import { useLibrary } from '../context/LibraryContext';
 import FormInput from '../components/FormInput';
 import CustomButton from '../components/CustomButton';
 import { hasErrors, validateStudent, type FormErrors, type StudentForm } from '../utils/validation';
+import { getErrorMessage } from '../services/errors';
 import { COLORS, SPACING } from '../constants/theme';
 
 type Props = RootStackScreenProps<'AddStudent'>;
@@ -28,6 +29,7 @@ export default function AddStudentScreen({ navigation }: Props) {
   const { addStudent, isStudentNoTaken } = useLibrary();
   const [form, setForm] = useState<StudentForm>(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors<StudentForm>>({});
+  const [isSaving, setIsSaving] = useState(false);
 
   // Klavyedeki "İleri" tuşuyla bir sonraki alana geçmek için her alanın referansı
   const lastNameRef = useRef<TextInputInstance>(null);
@@ -42,7 +44,7 @@ export default function AddStudentScreen({ navigation }: Props) {
     setErrors((prev) => ({ ...prev, [field]: undefined }));
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const newErrors = validateStudent(form);
 
     // Format doğru olsa bile aynı numara zaten kayıtlıysa hata ver
@@ -53,15 +55,22 @@ export default function AddStudentScreen({ navigation }: Props) {
     setErrors(newErrors);
     if (hasErrors(newErrors)) return; // hata varsa kaydetme
 
-    addStudent({
-      firstName: form.firstName.trim(),
-      lastName: form.lastName.trim(),
-      studentNo: form.studentNo.trim(),
-      department: form.department.trim(),
-      email: form.email.trim().toLowerCase(),
-    });
-    Alert.alert('Başarılı', 'Öğrenci kaydedildi.');
-    navigation.goBack();
+    setIsSaving(true);
+    try {
+      // await: Firestore'a yazma bitene kadar bekle
+      await addStudent({
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        studentNo: form.studentNo.trim(),
+        department: form.department.trim(),
+        email: form.email.trim().toLowerCase(),
+      });
+      Alert.alert('Başarılı', 'Öğrenci kaydedildi.');
+      navigation.goBack();
+    } catch (error) {
+      Alert.alert('Kaydedilemedi', getErrorMessage(error));
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -128,7 +137,7 @@ export default function AddStudentScreen({ navigation }: Props) {
           returnKeyType="done"
           onSubmitEditing={handleSave}
         />
-        <CustomButton title="Kaydet" onPress={handleSave} />
+        <CustomButton title="Kaydet" onPress={handleSave} loading={isSaving} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

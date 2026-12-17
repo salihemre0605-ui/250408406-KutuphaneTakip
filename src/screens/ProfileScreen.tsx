@@ -1,11 +1,16 @@
-import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useAuth } from '../context/AuthContext';
 import { useLibrary } from '../context/LibraryContext';
+import { getErrorMessage } from '../services/errors';
+import CustomButton from '../components/CustomButton';
 import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../constants/theme';
 
-// Kütüphanenin genel özeti. 12. haftada buraya giriş yapan görevli bilgisi ve "Çıkış" eklenecek.
+// Kütüphanenin genel özeti, giriş yapan görevli ve çıkış butonu
 export default function ProfileScreen() {
-  const { books, students } = useLibrary();
+  const { user, logout } = useAuth();
+  const { books, students, isLoading, loadSampleData } = useLibrary();
+  const [isSeeding, setIsSeeding] = useState(false);
 
   // reduce: dizideki tüm kitapların adetlerini tek bir sayıda toplar
   const totalCopies = books.reduce((sum, b) => sum + b.totalCopies, 0);
@@ -19,8 +24,34 @@ export default function ProfileScreen() {
     { label: 'Ödünçteki kitap', value: onLoan },
   ];
 
+  // Hesap tamamen boşsa örnek veri butonu gösterilir (demo için)
+  const isEmpty = !isLoading && books.length === 0 && students.length === 0;
+
+  const handleSeed = async () => {
+    setIsSeeding(true);
+    try {
+      await loadSampleData();
+    } catch (error) {
+      Alert.alert('Yüklenemedi', getErrorMessage(error));
+    } finally {
+      setIsSeeding(false);
+    }
+  };
+
+  const confirmLogout = () => {
+    Alert.alert('Çıkış yap', 'Hesabınızdan çıkış yapılsın mı?', [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Çıkış Yap', style: 'destructive', onPress: () => logout() },
+    ]);
+  };
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <View style={styles.accountCard}>
+        <Text style={styles.accountLabel}>Giriş yapan görevli</Text>
+        <Text style={styles.accountEmail}>{user?.email ?? '-'}</Text>
+      </View>
+
       <Text style={styles.heading}>Kütüphane Özeti</Text>
       <View style={styles.grid}>
         {stats.map((item) => (
@@ -30,6 +61,21 @@ export default function ProfileScreen() {
           </View>
         ))}
       </View>
+
+      {isEmpty && (
+        <View style={styles.buttonWrapper}>
+          <CustomButton
+            title="Örnek Verileri Yükle"
+            variant="secondary"
+            onPress={handleSeed}
+            loading={isSeeding}
+          />
+        </View>
+      )}
+
+      <View style={styles.buttonWrapper}>
+        <CustomButton title="Çıkış Yap" variant="danger" onPress={confirmLogout} />
+      </View>
     </ScrollView>
   );
 }
@@ -37,6 +83,19 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   content: { padding: SPACING.md },
+  accountCard: {
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: RADIUS.md,
+    padding: SPACING.md,
+    marginBottom: SPACING.lg,
+  },
+  accountLabel: { fontSize: FONT_SIZES.xs, color: COLORS.textMuted },
+  accountEmail: {
+    fontSize: FONT_SIZES.md,
+    fontWeight: '700',
+    color: COLORS.primary,
+    marginTop: SPACING.xs,
+  },
   heading: {
     fontSize: FONT_SIZES.xl,
     fontWeight: '700',
@@ -53,4 +112,5 @@ const styles = StyleSheet.create({
   },
   statValue: { fontSize: FONT_SIZES.xl, fontWeight: '700', color: COLORS.primary },
   statLabel: { fontSize: FONT_SIZES.sm, color: COLORS.textMuted, marginTop: SPACING.xs },
+  buttonWrapper: { marginTop: SPACING.sm },
 });

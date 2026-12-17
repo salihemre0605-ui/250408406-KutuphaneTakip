@@ -7,6 +7,7 @@ import BookCard from '../components/BookCard';
 import CustomButton from '../components/CustomButton';
 import EmptyState from '../components/EmptyState';
 import SearchBar from '../components/SearchBar';
+import LoadingView from '../components/LoadingView';
 import { matchesQuery } from '../utils/search';
 import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../constants/theme';
 
@@ -28,7 +29,7 @@ function matchesFilter(book: Book, filter: StockFilter): boolean {
 }
 
 export default function BooksScreen({ navigation }: Props) {
-  const { books } = useLibrary();
+  const { books, isLoading, error } = useLibrary();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<StockFilter>('all');
 
@@ -44,6 +45,17 @@ export default function BooksScreen({ navigation }: Props) {
   );
 
   const isSearching = query.trim().length > 0 || filter !== 'all';
+
+  if (isLoading) {
+    return <LoadingView message="Kitaplar yükleniyor..." />;
+  }
+
+  // Liste boşken gösterilecek mesaj: hata > arama sonucu yok > hiç kitap yok
+  const emptyMessage = error
+    ? error
+    : isSearching
+      ? 'Aramanıza uygun kitap bulunamadı.'
+      : 'Henüz kitap eklenmedi. Özet sekmesinden örnek verileri yükleyebilirsiniz.';
 
   return (
     <View style={styles.container}>
@@ -82,11 +94,7 @@ export default function BooksScreen({ navigation }: Props) {
             onPress={() => navigation.navigate('BookDetail', { bookId: item.id })}
           />
         )}
-        ListEmptyComponent={
-          <EmptyState
-            message={isSearching ? 'Aramanıza uygun kitap bulunamadı.' : 'Henüz kitap eklenmedi.'}
-          />
-        }
+        ListEmptyComponent={<EmptyState message={emptyMessage} />}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
       />

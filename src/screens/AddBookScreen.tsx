@@ -14,6 +14,7 @@ import { useLibrary } from '../context/LibraryContext';
 import FormInput from '../components/FormInput';
 import CustomButton from '../components/CustomButton';
 import { fetchBookByIsbn } from '../services/api';
+import { getErrorMessage } from '../services/errors';
 import {
   hasErrors,
   isValidIsbn,
@@ -38,6 +39,7 @@ export default function AddBookScreen({ navigation }: Props) {
   const [apiError, setApiError] = useState<string | null>(null);
   const [coverUrl, setCoverUrl] = useState<string | undefined>(undefined);
   const [publishDate, setPublishDate] = useState<string | undefined>(undefined);
+  const [isSaving, setIsSaving] = useState(false);
 
   const updateField = (field: keyof BookForm, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -68,21 +70,27 @@ export default function AddBookScreen({ navigation }: Props) {
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const newErrors = validateBook(form);
     setErrors(newErrors);
     if (hasErrors(newErrors)) return;
 
-    addBook({
-      isbn: normalizeIsbn(form.isbn),
-      title: form.title.trim(),
-      author: form.author.trim(),
-      totalCopies: Number(form.totalCopies),
-      publishDate,
-      coverUrl,
-    });
-    Alert.alert('Başarılı', 'Kitap kaydedildi.');
-    navigation.goBack();
+    setIsSaving(true);
+    try {
+      await addBook({
+        isbn: normalizeIsbn(form.isbn),
+        title: form.title.trim(),
+        author: form.author.trim(),
+        totalCopies: Number(form.totalCopies),
+        publishDate,
+        coverUrl,
+      });
+      Alert.alert('Başarılı', 'Kitap kaydedildi.');
+      navigation.goBack();
+    } catch (error) {
+      Alert.alert('Kaydedilemedi', getErrorMessage(error));
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -150,7 +158,12 @@ export default function AddBookScreen({ navigation }: Props) {
           keyboardType="number-pad"
           maxLength={2}
         />
-        <CustomButton title="Kaydet" onPress={handleSave} disabled={isLoading} />
+        <CustomButton
+          title="Kaydet"
+          onPress={handleSave}
+          disabled={isLoading}
+          loading={isSaving}
+        />
       </ScrollView>
     </KeyboardAvoidingView>
   );

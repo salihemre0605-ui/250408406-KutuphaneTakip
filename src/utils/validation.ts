@@ -88,6 +88,46 @@ export function validateBook(form: BookForm): FormErrors<BookForm> {
   return errors;
 }
 
+// ---------- Giriş ve kayıt formları ----------
+
+export interface LoginForm {
+  email: string;
+  password: string;
+}
+
+export interface RegisterForm {
+  email: string;
+  password: string;
+  passwordConfirm: string;
+}
+
+const MIN_PASSWORD_LENGTH = 6; // Firebase'in kabul ettiği en kısa şifre
+
+export function validateLogin(form: LoginForm): FormErrors<LoginForm> {
+  const errors: FormErrors<LoginForm> = {};
+  if (!EMAIL_REGEX.test(form.email.trim())) {
+    errors.email = 'Geçerli bir e-posta adresi girin.';
+  }
+  if (!form.password) {
+    errors.password = 'Şifre boş bırakılamaz.';
+  }
+  return errors;
+}
+
+export function validateRegister(form: RegisterForm): FormErrors<RegisterForm> {
+  const errors: FormErrors<RegisterForm> = {};
+  if (!EMAIL_REGEX.test(form.email.trim())) {
+    errors.email = 'Geçerli bir e-posta adresi girin.';
+  }
+  if (form.password.length < MIN_PASSWORD_LENGTH) {
+    errors.password = `Şifre en az ${MIN_PASSWORD_LENGTH} karakter olmalı.`;
+  }
+  if (form.passwordConfirm !== form.password) {
+    errors.passwordConfirm = 'Şifreler eşleşmiyor.';
+  }
+  return errors;
+}
+
 // Hata nesnesi boşsa form geçerlidir.
 export function hasErrors<T>(errors: FormErrors<T>): boolean {
   return Object.keys(errors).length > 0;

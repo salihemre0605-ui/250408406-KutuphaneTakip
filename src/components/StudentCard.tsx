@@ -1,18 +1,22 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Student } from '../types';
 import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../constants/theme';
 
 interface StudentCardProps {
   student: Student;
+  onLongPress?: () => void; // karta basılı tutunca (silme için)
 }
 
-export default function StudentCard({ student }: StudentCardProps) {
+export default function StudentCard({ student, onLongPress }: StudentCardProps) {
   // Ad ve soyadın baş harfleri: "Ayşe Yılmaz" -> "AY"
   const initials = `${student.firstName[0] ?? ''}${student.lastName[0] ?? ''}`;
 
   return (
-    <View style={styles.card}>
+    <Pressable
+      onLongPress={onLongPress}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+    >
       <View style={styles.avatar}>
         <Text style={styles.avatarText}>{initials}</Text>
       </View>
@@ -24,7 +28,7 @@ export default function StudentCard({ student }: StudentCardProps) {
           {student.studentNo} · {student.department}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -37,6 +41,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     marginBottom: SPACING.sm,
   },
+  pressed: { opacity: 0.7 },
   avatar: {
     width: 44,
     height: 44,

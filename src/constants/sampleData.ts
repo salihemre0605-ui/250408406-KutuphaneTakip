@@ -1,9 +1,8 @@
-import type { Book, Student } from '../types';
+import type { Book, NewStudent } from '../types';
 
-// Firebase'i 12. haftada bağlayana kadar uygulama bu örnek verilerle açılır.
-export const SAMPLE_BOOKS: Book[] = [
+// Özet ekranındaki "Örnek Verileri Yükle" butonu bu kayıtları Firestore'a ekler.
+export const SAMPLE_BOOKS: Omit<Book, 'id' | 'createdAt'>[] = [
   {
-    id: '1',
     isbn: '9780132350884',
     title: 'Clean Code',
     author: 'Robert C. Martin',
@@ -11,7 +10,6 @@ export const SAMPLE_BOOKS: Book[] = [
     availableCopies: 2,
   },
   {
-    id: '2',
     isbn: '9780451524935',
     title: '1984',
     author: 'George Orwell',
@@ -19,7 +17,6 @@ export const SAMPLE_BOOKS: Book[] = [
     availableCopies: 2,
   },
   {
-    id: '3',
     isbn: '9780156012195',
     title: 'The Little Prince',
     author: 'Antoine de Saint-Exupéry',
@@ -27,7 +24,6 @@ export const SAMPLE_BOOKS: Book[] = [
     availableCopies: 1,
   },
   {
-    id: '4',
     isbn: '9780062316097',
     title: 'Sapiens',
     author: 'Yuval Noah Harari',
@@ -36,9 +32,8 @@ export const SAMPLE_BOOKS: Book[] = [
   },
 ];
 
-export const SAMPLE_STUDENTS: Student[] = [
+export const SAMPLE_STUDENTS: NewStudent[] = [
   {
-    id: '1',
     firstName: 'Ayşe',
     lastName: 'Yılmaz',
     studentNo: '2410101001',
@@ -46,7 +41,6 @@ export const SAMPLE_STUDENTS: Student[] = [
     email: 'ayse.yilmaz@ogrenci.edu.tr',
   },
   {
-    id: '2',
     firstName: 'Mehmet',
     lastName: 'Demir',
     studentNo: '2410101002',
@@ -54,7 +48,6 @@ export const SAMPLE_STUDENTS: Student[] = [
     email: 'mehmet.demir@ogrenci.edu.tr',
   },
   {
-    id: '3',
     firstName: 'Zeynep',
     lastName: 'Kaya',
     studentNo: '2420202003',

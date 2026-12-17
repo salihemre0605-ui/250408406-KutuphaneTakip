@@ -11,6 +11,10 @@ export type TabParamList = {
 
 // Ana yığın (Stack). Sekmeler tek bir ekran gibi en altta durur, diğerleri üstüne açılır.
 export type RootStackParamList = {
+  // Giriş yapılmamışsa sadece bu iki ekran görünür
+  Login: undefined;
+  Register: undefined;
+  // Giriş yapılmışsa bu ekranlar görünür
   MainTabs: NavigatorScreenParams<TabParamList>;
   BookDetail: { bookId: string }; // hangi kitabın açılacağını id ile gönderiyoruz
   AddBook: undefined;

@@ -1,13 +1,29 @@
-import React, { createContext, useContext, useState, type ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Book, NewBook, NewStudent, Student } from '../types';
-import { SAMPLE_BOOKS, SAMPLE_STUDENTS } from '../constants/sampleData';
+import { useAuth } from './AuthContext';
+import {
+  changeBookCopies,
+  createBook,
+  createStudent,
+  removeBook,
+  removeStudent,
+  seedSampleData,
+  subscribeToBooks,
+  subscribeToStudents,
+} from '../services/libraryService';
 
 // Context üzerinden tüm ekranlara açtığımız veri ve fonksiyonlar
 interface LibraryContextValue {
   books: Book[];
   students: Student[];
-  addBook: (book: NewBook) => void;
-  addStudent: (student: NewStudent) => void;
+  isLoading: boolean; // Firestore'dan ilk veri bekleniyor mu
+  error: string | null;
+  addBook: (book: NewBook) => Promise<void>;
+  addStudent: (student: NewStudent) => Promise<void>;
+  deleteBook: (bookId: string) => Promise<void>;
+  deleteStudent: (studentId: string) => Promise<void>;
+  updateBookCopies: (bookId: string, totalCopies: number, availableCopies: number) => Promise<void>;
+  loadSampleData: () => Promise<void>;
   getBookById: (id: string) => Book | undefined;
   isStudentNoTaken: (studentNo: string) => boolean;
 }
@@ -15,36 +31,86 @@ interface LibraryContextValue {
 const LibraryContext = createContext<LibraryContextValue | undefined>(undefined);
 
 export function LibraryProvider({ children }: { children: ReactNode }) {
-  const [books, setBooks] = useState<Book[]>(SAMPLE_BOOKS);
-  const [students, setStudents] = useState<Student[]>(SAMPLE_STUDENTS);
+  const { user } = useAuth();
+  const [books, setBooks] = useState<Book[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const addBook = (book: NewBook) => {
-    const newBook: Book = {
-      ...book,
-      id: Date.now().toString(),
-      availableCopies: book.totalCopies, // yeni kitabın hepsi rafta
+  // Kullanıcı değişince (giriş/çıkış) Firestore dinlemesini baştan kur
+  useEffect(() => {
+    if (!user) {
+      setBooks([]);
+      setStudents([]);
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    // İki koleksiyonun da ilk verisi gelince "yükleniyor" durumunu kapatıyoruz
+    let booksLoaded = false;
+    let studentsLoaded = false;
+    const finishLoading = () => {
+      if (booksLoaded && studentsLoaded) setIsLoading(false);
     };
-    // Eski diziyi değiştirmeden, yeni kitabı başa ekleyen yeni bir dizi oluşturuyoruz.
-    setBooks((prev) => [newBook, ...prev]);
+    const handleError = (message: string) => {
+      setError(message);
+      setIsLoading(false);
+    };
+
+    const unsubscribeBooks = subscribeToBooks(
+      user.uid,
+      (data) => {
+        setBooks(data);
+        booksLoaded = true;
+        finishLoading();
+      },
+      handleError,
+    );
+    const unsubscribeStudents = subscribeToStudents(
+      user.uid,
+      (data) => {
+        setStudents(data);
+        studentsLoaded = true;
+        finishLoading();
+      },
+      handleError,
+    );
+
+    // Çıkış yapılınca eski kullanıcının dinlemeleri kapatılır
+    return () => {
+      unsubscribeBooks();
+      unsubscribeStudents();
+    };
+  }, [user]);
+
+  // Yazma işlemleri giriş yapmış kullanıcının kimliğiyle (uid) yapılır
+  const requireUid = (): string => {
+    if (!user) throw new Error('Oturum açık değil.');
+    return user.uid;
   };
 
-  const addStudent = (student: NewStudent) => {
-    const newStudent: Student = { ...student, id: Date.now().toString() };
-    setStudents((prev) => [newStudent, ...prev]);
+  // Not: Ekle/sil/güncelle sonrası listeyi elle güncellemiyoruz.
+  // Firestore değişince onSnapshot yeni listeyi kendisi gönderiyor.
+  const value: LibraryContextValue = {
+    books,
+    students,
+    isLoading,
+    error,
+    addBook: (book) => createBook(requireUid(), book),
+    addStudent: (student) => createStudent(requireUid(), student),
+    deleteBook: (bookId) => removeBook(requireUid(), bookId),
+    deleteStudent: (studentId) => removeStudent(requireUid(), studentId),
+    updateBookCopies: (bookId, total, available) =>
+      changeBookCopies(requireUid(), bookId, total, available),
+    loadSampleData: () => seedSampleData(requireUid()),
+    getBookById: (id) => books.find((b) => b.id === id),
+    isStudentNoTaken: (studentNo) => students.some((s) => s.studentNo === studentNo),
   };
 
-  const getBookById = (id: string) => books.find((b) => b.id === id);
-
-  const isStudentNoTaken = (studentNo: string) =>
-    students.some((s) => s.studentNo === studentNo);
-
-  return (
-    <LibraryContext.Provider
-      value={{ books, students, addBook, addStudent, getBookById, isStudentNoTaken }}
-    >
-      {children}
-    </LibraryContext.Provider>
-  );
+  return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
 }
 
 // Ekranlar context'e bu hook ile erişir: const { books } = useLibrary();
